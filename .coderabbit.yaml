@@ -1,0 +1,19 @@
+# .coderabbit.yaml
+version: "1.0"
+
+reviews:
+  language: "en"
+  profile: "assertive" 
+  
+  auto_review:
+    enabled: true
+    on_delta_updates: true 
+
+  instructions: |
+    - Review all pull request changes thoroughly in English.
+    - Focus on code quality, security, and adherence to project rules.
+    - STRICT RULE: Do not allow "TODO" comments in the code. If found, mark as a warning and ask the author to resolve them.
+    - Provide clear, actionable feedback for every change.
+
+chat:
+  auto_reply: true

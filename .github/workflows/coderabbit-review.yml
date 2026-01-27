@@ -1,0 +1,21 @@
+# GitHub Actions workflow for CodeRabbit automatic review
+# This workflow runs CodeRabbit review on every pull request and on PR updates
+
+name: CodeRabbit Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  coderabbit-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Run CodeRabbit Review
+        uses: coderabbitai/coderabbit-action@v1
+        with:
+          config: .coderabbit.yaml
+          language: en
+          review_mode: strict
