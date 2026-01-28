@@ -3,11 +3,11 @@ version: "1.0"
 
 reviews:
   language: "en"
-  profile: "assertive" 
-  
+  profile: "assertive"
+
   auto_review:
     enabled: true
-    on_delta_updates: true 
+    on_delta_updates: true
 
   instructions: |
     - Review all pull request changes thoroughly in English.
