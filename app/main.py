@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+from fastapi import FastAPI
+
+from app.api.v1.router import api_router
+from app.database.indexes import ensure_indexes
+from app.database.mongodb import get_db, ping
+
+app = FastAPI(
+    title="PulseCare Backend",
+    version="0.1.0",
+    description=(
+        "API hệ thống theo dõi sức khỏe IoT + AI Chatbot.\n\n"
+        "- Auth + Users\n"
+        "- Devices (ESP32)\n"
+        "- Health measurements (nhịp tim)\n"
+        "- Chat sessions & messages cho AI chatbot\n\n"
+        "Tài liệu Swagger UI: /docs\n"
+        "OpenAPI JSON: /openapi.json"
+    ),
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
+)
+app.include_router(api_router)
+
+
+@app.on_event("startup")
+async def on_startup() -> None:
+    await ping()
+    await ensure_indexes(get_db())
+
+
+@app.get("/healthz")
+async def healthz() -> dict:
+    await ping()
+    return {"ok": True}
+
