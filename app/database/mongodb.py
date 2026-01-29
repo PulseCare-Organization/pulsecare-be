@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import certifi
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
 from app.core.config import settings
@@ -11,7 +12,10 @@ _db: AsyncIOMotorDatabase | None = None
 def get_client() -> AsyncIOMotorClient:
     global _client
     if _client is None:
-        _client = AsyncIOMotorClient(settings.mongodb_url)
+        _client = AsyncIOMotorClient(
+            settings.mongodb_url,
+            tlsCAFile=certifi.where()
+        )
     return _client
 
 
@@ -26,4 +30,3 @@ async def ping() -> bool:
     db = get_db()
     await db.command("ping")
     return True
-
