@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.database.counters import next_sequence
 from app.database.mongodb import get_db
@@ -56,14 +56,10 @@ async def register_device(payload: DeviceCreate, user_id: int = Depends(get_curr
 )
 async def list_devices(
     user_id: int = Depends(get_current_user_id),
-    page: int = 1,
-    page_size: int = 20,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
 ) -> PaginatedResponse[DevicePublic]:
     db = get_db()
-    if page < 1:
-        page = 1
-    if page_size < 1:
-        page_size = 20
     skip = (page - 1) * page_size
 
     query = {"user_id": user_id}

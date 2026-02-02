@@ -27,6 +27,9 @@ def get_db() -> AsyncIOMotorDatabase:
 
 
 async def ping() -> bool:
-    db = get_db()
-    await db.command("ping")
-    return True
+    try:
+        db = get_db()
+        await db.command("ping")
+        return True
+    except Exception:
+        return False

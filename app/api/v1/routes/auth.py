@@ -52,7 +52,10 @@ async def register(payload: UserCreate) -> Response[UserPublic]:
         "height": payload.height,
         "created_at": now,
     }
-    await db.users.insert_one(doc)
+    try:
+        await db.users.insert_one(doc)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail={"message": "Email already exists"})
     return Response(message="Register successfully", data=UserPublic(**doc))
 
 

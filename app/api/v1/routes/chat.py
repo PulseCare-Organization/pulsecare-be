@@ -57,10 +57,7 @@ async def list_sessions(
     page_size: int = Query(default=20, ge=1, le=200),
 ) -> PaginatedResponse[ChatSessionPublic]:
     db = get_db()
-    if page < 1:
-        page = 1
-    if page_size < 1:
-        page_size = 20
+
     skip = (page - 1) * page_size
 
     query = {"user_id": user_id}

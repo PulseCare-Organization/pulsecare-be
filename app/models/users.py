@@ -12,16 +12,16 @@ class UserCreate(BaseModel):
     full_name: Optional[str] = None
     gender: Optional[str] = Field(default=None, max_length=10)
     dob: Optional[date] = None
-    weight: Optional[float] = None
-    height: Optional[float] = None
+    weight: Optional[float] = Field(default=None, gt=0)
+    height: Optional[float] = Field(default=None, gt=0)
 
 
 class UserUpdate(BaseModel):
     full_name: Optional[str] = None
     gender: Optional[str] = Field(default=None, max_length=10)
     dob: Optional[date] = None
-    weight: Optional[float] = None
-    height: Optional[float] = None
+    weight: Optional[float] = Field(default=None, gt=0)
+    height: Optional[float] = Field(default=None, gt=0)
 
 
 class UserPublic(BaseModel):
@@ -30,8 +30,8 @@ class UserPublic(BaseModel):
     full_name: Optional[str] = None
     gender: Optional[str] = None
     dob: Optional[date] = None
-    weight: Optional[float] = None
-    height: Optional[float] = None
+    weight: Optional[float] = Field(default=None, gt=0)
+    height: Optional[float] = Field(default=None, gt=0)
     created_at: datetime
 
 
