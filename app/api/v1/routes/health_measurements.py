@@ -1,0 +1,101 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+
+from app.database.counters import next_sequence
+from app.database.mongodb import get_db
+from app.models.common import ErrorResponse, PaginatedResponse, Response
+from app.models.health_measurements import HealthMeasurementCreateByDevice, HealthMeasurementPublic
+from app.services.security import get_current_user_id
+
+router = APIRouter(
+    responses={
+        400: {"model": ErrorResponse, "description": "Bad Request"},
+        401: {"model": ErrorResponse, "description": "Unauthorized / Invalid device token"},
+        403: {"model": ErrorResponse, "description": "Forbidden"},
+    }
+)
+
+
+@router.post(
+    "",
+    response_model=Response[HealthMeasurementPublic],
+    status_code=status.HTTP_201_CREATED,
+    summary="ESP32 gửi nhịp tim (header X-Device-Token)",
+)
+async def collect_measurement(
+    payload: HealthMeasurementCreateByDevice,
+    x_device_token: str = Header(alias="X-Device-Token"),
+) -> Response[HealthMeasurementPublic]:
+    db = get_db()
+    device = await db.devices.find_one({"device_token": x_device_token})
+    if not device:
+        raise HTTPException(status_code=401, detail={"message": "Invalid device token"})
+    if not device.get("is_active", True):
+        raise HTTPException(status_code=403, detail={"message": "Device is inactive"})
+
+    now = datetime.now(timezone.utc)
+    recorded_at = payload.recorded_at or now
+
+    measurement_id = await next_sequence(db, "health_measurements")
+    doc = {
+        "id": measurement_id,
+        "user_id": int(device["user_id"]),
+        "device_id": int(device["id"]),
+        "heart_rate": float(payload.heart_rate),
+        "recorded_at": recorded_at,
+    }
+    await db.health_measurements.insert_one(doc)
+
+    await db.devices.update_one({"id": int(device["id"])}, {"$set": {"last_seen": now}})
+    return Response(message="Collect measurement successfully", data=HealthMeasurementPublic(**doc))
+
+
+@router.get(
+    "",
+    response_model=PaginatedResponse[HealthMeasurementPublic],
+    summary="Lấy lịch sử nhịp tim của người dùng hiện tại",
+)
+async def list_measurements(
+    user_id: int = Depends(get_current_user_id),
+    device_id: Optional[int] = Query(default=None),
+    start: Optional[datetime] = Query(default=None),
+    end: Optional[datetime] = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=100, ge=1, le=1000),
+) -> PaginatedResponse[HealthMeasurementPublic]:
+    db = get_db()
+    q: dict = {"user_id": user_id}
+    if device_id is not None:
+        q["device_id"] = device_id
+    if start or end:
+        q["recorded_at"] = {}
+        if start:
+            q["recorded_at"]["$gte"] = start
+        if end:
+            q["recorded_at"]["$lte"] = end
+
+    if page < 1:
+        page = 1
+    if page_size < 1:
+        page_size = 100
+    skip = (page - 1) * page_size
+
+    total = await db.health_measurements.count_documents(q)
+
+    cursor = db.health_measurements.find(q).sort("recorded_at", -1).skip(skip).limit(page_size)
+    res: list[HealthMeasurementPublic] = []
+    async for m in cursor:
+        m.pop("_id", None)
+        res.append(HealthMeasurementPublic(**m))
+    return PaginatedResponse(
+        message="Get measurements successfully",
+        data=res,
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+

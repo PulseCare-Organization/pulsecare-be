@@ -1,19 +1,18 @@
-# .coderabbit.yaml
-version: "1.0"
+language: vi
 
 reviews:
-  language: "en"
-  profile: "assertive"
+  profile: assertive
+  high_level_summary: true
+  review_status: true
 
   auto_review:
     enabled: true
-    on_delta_updates: true
+    drafts: false
 
-  instructions: |
-    - Review all pull request changes thoroughly in English.
-    - Focus on code quality, security, and adherence to project rules.
-    - STRICT RULE: Do not allow "TODO" comments in the code. If found, mark as a warning and ask the author to resolve them.
-    - Provide clear, actionable feedback for every change.
+  path_filters:
+    - "!node_modules/**"
+    - "!dist/**"
+    - "!build/**"
 
 chat:
   auto_reply: true
