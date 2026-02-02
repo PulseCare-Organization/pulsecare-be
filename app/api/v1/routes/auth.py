@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, HTTPException, status
+from pymongo.errors import DuplicateKeyError
 
 from app.database.counters import next_sequence
 from app.database.mongodb import get_db

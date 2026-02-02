@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pymongo.errors import DuplicateKeyError
 
 from app.database.counters import next_sequence
 from app.database.mongodb import get_db
@@ -45,7 +46,10 @@ async def register_device(payload: DeviceCreate, user_id: int = Depends(get_curr
         "is_active": True,
         "last_seen": now,
     }
-    await db.devices.insert_one(doc)
+    try:
+        await db.devices.insert_one(doc)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail={"message": "Device token or MAC address already exists"})
     return Response(message="Register device successfully", data=DevicePublic(**doc))
 
 
