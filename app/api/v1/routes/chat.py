@@ -17,9 +17,21 @@ from app.services.security import get_current_user_id
 
 router = APIRouter(
     responses={
-        400: {"model": ErrorResponse, "description": "Bad Request"},
-        401: {"model": ErrorResponse, "description": "Unauthorized"},
-        404: {"model": ErrorResponse, "description": "Not Found"},
+        400: {
+            "model": ErrorResponse,
+            "description": "Lỗi dữ liệu đầu vào không hợp lệ (Bad Request). Ví dụ: payload sai định dạng, thiếu trường bắt buộc, hoặc tham số không hợp lệ.",
+            "content": {"application/json": {"example": {"message": "Bad Request"}}},
+        },
+        401: {
+            "model": ErrorResponse,
+            "description": "Lỗi không có quyền truy cập (Unauthorized). Nguyên nhân có thể do chưa cung cấp access token, token đã hết hạn, hoặc token không hợp lệ.",
+            "content": {"application/json": {"example": {"message": "Unauthorized"}}},
+        },
+        404: {
+            "model": ErrorResponse,
+            "description": "Lỗi không tìm thấy tài nguyên (Not Found). Ví dụ: chat session không tồn tại hoặc không thuộc quyền sở hữu của người dùng hiện tại.",
+            "content": {"application/json": {"example": {"message": "Not Found"}}},
+        },
     }
 )
 
@@ -82,6 +94,13 @@ async def list_sessions(
     response_model=Response[ChatMessagePublic],
     status_code=status.HTTP_201_CREATED,
     summary="Thêm tin nhắn mới vào session",
+    responses={
+        404: {
+            "model": ErrorResponse,
+            "description": "Not Found",
+            "content": {"application/json": {"example": {"message": "Session not found"}}},
+        }
+    },
 )
 async def add_message(
     session_id: int,
@@ -110,6 +129,13 @@ async def add_message(
     "/sessions/{session_id}/messages",
     response_model=PaginatedResponse[ChatMessagePublic],
     summary="Danh sách tin nhắn trong một session",
+    responses={
+        404: {
+            "model": ErrorResponse,
+            "description": "Not Found",
+            "content": {"application/json": {"example": {"message": "Session not found"}}},
+        }
+    },
 )
 async def list_messages(
     session_id: int,
