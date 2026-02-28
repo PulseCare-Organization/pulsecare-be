@@ -9,7 +9,6 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> None:
 
     # devices
     await db.devices.create_index("device_token", unique=True)
-    await db.devices.create_index("mac_address", unique=True, sparse=True)
     await db.devices.create_index([("user_id", 1)])
 
     # measurements

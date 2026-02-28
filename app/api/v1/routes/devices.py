@@ -27,14 +27,32 @@ router = APIRouter(
     response_model=Response[DevicePublic],
     status_code=status.HTTP_201_CREATED,
     summary="Đăng ký thiết bị ESP32 cho người dùng hiện tại",
+    responses={
+        409: {
+            "model": ErrorResponse,
+            "description": "Conflict",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "TokenExists": {
+                            "summary": "Token already exists",
+                            "value": {"message": "device_token already exists"},
+                        },
+                        "DuplicateKey": {
+                            "summary": "Duplicate key error",
+                            "value": {"message": "Device token already exists"},
+                        },
+                    }
+                }
+            },
+        }
+    },
 )
 async def register_device(payload: DeviceCreate, user_id: int = Depends(get_current_user_id)) -> Response[DevicePublic]:
     db = get_db()
 
     if await db.devices.find_one({"device_token": payload.device_token}):
         raise HTTPException(status_code=409, detail={"message": "device_token already exists"})
-    if payload.mac_address and await db.devices.find_one({"mac_address": payload.mac_address}):
-        raise HTTPException(status_code=409, detail={"message": "mac_address already exists"})
 
     device_id = await next_sequence(db, "devices")
     now = datetime.now(timezone.utc)
@@ -42,14 +60,14 @@ async def register_device(payload: DeviceCreate, user_id: int = Depends(get_curr
         "id": device_id,
         "user_id": user_id,
         "device_token": payload.device_token,
-        "mac_address": payload.mac_address,
+        "device_name": payload.device_name,
         "is_active": True,
         "last_seen": now,
     }
     try:
         await db.devices.insert_one(doc)
     except DuplicateKeyError:
-        raise HTTPException(status_code=409, detail={"message": "Device token or MAC address already exists"})
+        raise HTTPException(status_code=409, detail={"message": "Device token already exists"})
     return Response(message="Register device successfully", data=DevicePublic(**doc))
 
 
@@ -88,6 +106,17 @@ async def list_devices(
     "/{device_id}",
     response_model=Response[DevicePublic],
     summary="Cập nhật thông tin thiết bị",
+    responses={
+        404: {
+            "model": ErrorResponse,
+            "description": "Not Found",
+            "content": {
+                "application/json": {
+                    "example": {"message": "Device not found"}
+                }
+            },
+        }
+    },
 )
 async def update_device(
     device_id: int,

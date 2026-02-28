@@ -82,6 +82,13 @@ async def list_sessions(
     response_model=Response[ChatMessagePublic],
     status_code=status.HTTP_201_CREATED,
     summary="Thêm tin nhắn mới vào session",
+    responses={
+        404: {
+            "model": ErrorResponse,
+            "description": "Not Found",
+            "content": {"application/json": {"example": {"message": "Session not found"}}},
+        }
+    },
 )
 async def add_message(
     session_id: int,
@@ -110,6 +117,13 @@ async def add_message(
     "/sessions/{session_id}/messages",
     response_model=PaginatedResponse[ChatMessagePublic],
     summary="Danh sách tin nhắn trong một session",
+    responses={
+        404: {
+            "model": ErrorResponse,
+            "description": "Not Found",
+            "content": {"application/json": {"example": {"message": "Session not found"}}},
+        }
+    },
 )
 async def list_messages(
     session_id: int,

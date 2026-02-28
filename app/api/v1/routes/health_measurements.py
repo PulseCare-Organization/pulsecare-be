@@ -25,6 +25,26 @@ router = APIRouter(
     response_model=Response[HealthMeasurementPublic],
     status_code=status.HTTP_201_CREATED,
     summary="ESP32 gửi nhịp tim (header X-Device-Token)",
+    responses={
+        401: {
+            "model": ErrorResponse,
+            "description": "Unauthorized",
+            "content": {
+                "application/json": {
+                    "example": {"message": "Invalid device token"}
+                }
+            },
+        },
+        403: {
+            "model": ErrorResponse,
+            "description": "Forbidden",
+            "content": {
+                "application/json": {
+                    "example": {"message": "Device is inactive"}
+                }
+            },
+        },
+    },
 )
 async def collect_measurement(
     payload: HealthMeasurementCreateByDevice,

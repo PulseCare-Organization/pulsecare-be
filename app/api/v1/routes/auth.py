@@ -2,18 +2,18 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pymongo.errors import DuplicateKeyError
 
 from app.database.counters import next_sequence
 from app.database.mongodb import get_db
 from app.models.common import ErrorResponse, Response
 from app.models.users import (
-    LoginRequest,
     TokenResponse,
     UserCreate,
     UserPublic,
 )
+from fastapi.security import OAuth2PasswordRequestForm
 from app.services.security import create_access_token, hash_password, verify_password
 
 router = APIRouter(
@@ -30,6 +30,17 @@ router = APIRouter(
     response_model=Response[UserPublic],
     status_code=status.HTTP_201_CREATED,
     summary="Đăng ký tài khoản người dùng",
+    responses={
+        409: {
+            "model": ErrorResponse,
+            "description": "Conflict",
+            "content": {
+                "application/json": {
+                    "example": {"message": "Email already exists"}
+                }
+            },
+        }
+    },
 )
 async def register(payload: UserCreate) -> Response[UserPublic]:
     db = get_db()
@@ -62,18 +73,29 @@ async def register(payload: UserCreate) -> Response[UserPublic]:
 
 @router.post(
     "/login",
-    response_model=Response[TokenResponse],
+    response_model=TokenResponse,
     summary="Đăng nhập, trả về access token",
+    responses={
+        400: {
+            "model": ErrorResponse,
+            "description": "Bad Request",
+            "content": {
+                "application/json": {
+                    "example": {"message": "Incorrect email or password"}
+                }
+            },
+        }
+    },
 )
-async def login(payload: LoginRequest) -> Response[TokenResponse]:
+async def login(form_data: OAuth2PasswordRequestForm = Depends()) -> TokenResponse:
     db = get_db()
-    user = await db.users.find_one({"email": payload.email})
-    if not user or not verify_password(payload.password, user["password_hash"]):
+    user = await db.users.find_one({"email": form_data.username})
+    if not user or not verify_password(form_data.password, user["password_hash"]):
         raise HTTPException(
             status_code=400,
             detail={"message": "Incorrect email or password"},
         )
 
     token = create_access_token(subject=str(user["id"]))
-    return Response(message="Login successfully", data=TokenResponse(access_token=token))
+    return TokenResponse(access_token=token)
 
