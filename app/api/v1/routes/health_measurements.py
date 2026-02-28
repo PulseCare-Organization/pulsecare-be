@@ -13,9 +13,21 @@ from app.services.security import get_current_user_id
 
 router = APIRouter(
     responses={
-        400: {"model": ErrorResponse, "description": "Bad Request"},
-        401: {"model": ErrorResponse, "description": "Unauthorized / Invalid device token"},
-        403: {"model": ErrorResponse, "description": "Forbidden"},
+        400: {
+            "model": ErrorResponse,
+            "description": "Lỗi dữ liệu đầu vào hoặc thao tác không hợp lệ (Bad Request). Ví dụ: gửi nhịp tim âm hoặc định dạng ngày tháng sai.",
+            "content": {"application/json": {"example": {"message": "Bad Request"}}},
+        },
+        401: {
+            "model": ErrorResponse,
+            "description": "Lỗi xác thực (Unauthorized). Nguyên nhân: Không tìm thấy device token (X-Device-Token) hoặc access token của người dùng không hợp lệ.",
+            "content": {"application/json": {"example": {"message": "Invalid device token"}}},
+        },
+        403: {
+            "model": ErrorResponse,
+            "description": "Lỗi bị từ chối truy cập (Forbidden). Token hợp lệ nhưng thiết bị hiện đang bị khóa (is_active=False) nên không thể gửi dữ liệu.",
+            "content": {"application/json": {"example": {"message": "Device is inactive"}}},
+        },
     }
 )
 

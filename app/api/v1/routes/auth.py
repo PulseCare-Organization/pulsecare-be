@@ -3,24 +3,37 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 from pymongo.errors import DuplicateKeyError
 
 from app.database.counters import next_sequence
 from app.database.mongodb import get_db
 from app.models.common import ErrorResponse, Response
 from app.models.users import (
+    LoginResponse,
     TokenResponse,
     UserCreate,
     UserPublic,
 )
-from fastapi.security import OAuth2PasswordRequestForm
 from app.services.security import create_access_token, hash_password, verify_password
 
 router = APIRouter(
     responses={
-        400: {"model": ErrorResponse, "description": "Bad Request"},
-        401: {"model": ErrorResponse, "description": "Unauthorized"},
-        409: {"model": ErrorResponse, "description": "Conflict"},
+        400: {
+            "model": ErrorResponse,
+            "description": "Lỗi thông tin đầu vào (Bad Request). Ví dụ: sai email/mật khẩu khi đăng nhập, hoặc điền thiếu thông tin yêu cầu.",
+            "content": {"application/json": {"example": {"message": "Bad Request"}}},
+        },
+        401: {
+            "model": ErrorResponse,
+            "description": "Lỗi chưa xác thực (Unauthorized). Ví dụ: Access Token không được cung cấp hoặc đã bị vô hiệu.",
+            "content": {"application/json": {"example": {"message": "Unauthorized"}}},
+        },
+        409: {
+            "model": ErrorResponse,
+            "description": "Lỗi xung đột dữ liệu (Conflict). Xảy ra khi đăng ký tài khoản mới mà email đó đã tồn tại trong hệ thống.",
+            "content": {"application/json": {"example": {"message": "Conflict"}}},
+        },
     }
 )
 
@@ -73,7 +86,7 @@ async def register(payload: UserCreate) -> Response[UserPublic]:
 
 @router.post(
     "/login",
-    response_model=TokenResponse,
+    response_model=LoginResponse,
     summary="Đăng nhập, trả về access token",
     responses={
         400: {
@@ -87,7 +100,7 @@ async def register(payload: UserCreate) -> Response[UserPublic]:
         }
     },
 )
-async def login(form_data: OAuth2PasswordRequestForm = Depends()) -> TokenResponse:
+async def login(form_data: OAuth2PasswordRequestForm = Depends()) -> LoginResponse:
     db = get_db()
     user = await db.users.find_one({"email": form_data.username})
     if not user or not verify_password(form_data.password, user["password_hash"]):
@@ -97,5 +110,11 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()) -> TokenRespon
         )
 
     token = create_access_token(subject=str(user["id"]))
-    return TokenResponse(access_token=token)
+    t_resp = TokenResponse(access_token=token)
+    return LoginResponse(
+        message="Login successfully",
+        data=t_resp,
+        access_token=t_resp.access_token,
+        token_type=t_resp.token_type,
+    )
 

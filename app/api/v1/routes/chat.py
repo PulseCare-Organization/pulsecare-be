@@ -17,9 +17,21 @@ from app.services.security import get_current_user_id
 
 router = APIRouter(
     responses={
-        400: {"model": ErrorResponse, "description": "Bad Request"},
-        401: {"model": ErrorResponse, "description": "Unauthorized"},
-        404: {"model": ErrorResponse, "description": "Not Found"},
+        400: {
+            "model": ErrorResponse,
+            "description": "Lỗi dữ liệu đầu vào không hợp lệ (Bad Request). Ví dụ: payload sai định dạng, thiếu trường bắt buộc, hoặc tham số không hợp lệ.",
+            "content": {"application/json": {"example": {"message": "Bad Request"}}},
+        },
+        401: {
+            "model": ErrorResponse,
+            "description": "Lỗi không có quyền truy cập (Unauthorized). Nguyên nhân có thể do chưa cung cấp access token, token đã hết hạn, hoặc token không hợp lệ.",
+            "content": {"application/json": {"example": {"message": "Unauthorized"}}},
+        },
+        404: {
+            "model": ErrorResponse,
+            "description": "Lỗi không tìm thấy tài nguyên (Not Found). Ví dụ: chat session không tồn tại hoặc không thuộc quyền sở hữu của người dùng hiện tại.",
+            "content": {"application/json": {"example": {"message": "Not Found"}}},
+        },
     }
 )
 

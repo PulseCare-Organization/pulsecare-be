@@ -10,7 +10,11 @@ from app.services.security import get_current_user, get_current_user_id
 
 router = APIRouter(
     responses={
-        401: {"model": ErrorResponse, "description": "Unauthorized"},
+        401: {
+            "model": ErrorResponse,
+            "description": "Lỗi không có quyền truy cập (Unauthorized). Cần truyền chuỗi JWT Token hợp lệ vào header `Authorization: Bearer <token>`.",
+            "content": {"application/json": {"example": {"message": "Unauthorized"}}},
+        },
     }
 )
 

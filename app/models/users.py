@@ -5,6 +5,8 @@ from typing import Optional
 
 from pydantic import BaseModel, EmailStr, Field
 
+from app.models.common import Response
+
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -41,6 +43,16 @@ class LoginRequest(BaseModel):
 
 
 class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class LoginResponse(Response[TokenResponse]):
+    """
+    Kế thừa Response[TokenResponse] để API trả về đúng chuẩn Response[T] của project,
+    đồng thời khai báo thêm access_token và token_type ở root để Swagger UI có thể
+    tự động lấy được token (vì Swagger UI yêu cầu chuẩn OAuth2 cấp cao nhất).
+    """
     access_token: str
     token_type: str = "bearer"
 
