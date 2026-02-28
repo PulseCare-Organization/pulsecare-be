@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordRequestForm
+from fastapi import APIRouter, Depends, Form, HTTPException, status
 from pymongo.errors import DuplicateKeyError
 
 from app.database.counters import next_sequence
@@ -16,6 +15,18 @@ from app.models.users import (
     UserPublic,
 )
 from app.services.security import create_access_token, hash_password, verify_password
+
+
+class LoginForm:
+    """Custom form chỉ expose username và password, ẩn các trường thừa của OAuth2."""
+
+    def __init__(
+        self,
+        username: str = Form(..., description="Email của người dùng"),
+        password: str = Form(..., description="Mật khẩu"),
+    ) -> None:
+        self.username = username
+        self.password = password
 
 router = APIRouter(
     responses={
@@ -100,7 +111,7 @@ async def register(payload: UserCreate) -> Response[UserPublic]:
         }
     },
 )
-async def login(form_data: OAuth2PasswordRequestForm = Depends()) -> LoginResponse:
+async def login(form_data: LoginForm = Depends()) -> LoginResponse:
     db = get_db()
     user = await db.users.find_one({"email": form_data.username})
     if not user or not verify_password(form_data.password, user["password_hash"]):
