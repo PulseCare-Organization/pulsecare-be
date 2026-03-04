@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from app.database.counters import next_sequence
 from app.database.mongodb import get_db
 from app.models.common import ErrorResponse, PaginatedResponse, Response
-from app.models.health_measurements import HealthMeasurementCreateByDevice, HealthMeasurementPublic
+from app.models.health_measurements import FFTMeasurementCreate, HealthMeasurementPublic
 from app.services.security import get_current_user_id
 
 router = APIRouter(
@@ -36,7 +36,7 @@ router = APIRouter(
     "",
     response_model=Response[HealthMeasurementPublic],
     status_code=status.HTTP_201_CREATED,
-    summary="ESP32 gửi nhịp tim (header X-Device-Token)",
+    summary="ESP32 gửi Fourier spectrum (PPG FFT)",
     responses={
         401: {
             "model": ErrorResponse,
@@ -59,10 +59,11 @@ router = APIRouter(
     },
 )
 async def collect_measurement(
-    payload: HealthMeasurementCreateByDevice,
+    payload: FFTMeasurementCreate,
     x_device_token: str = Header(alias="X-Device-Token"),
-) -> Response[HealthMeasurementPublic]:
+):
     db = get_db()
+
     device = await db.devices.find_one({"device_token": x_device_token})
     if not device:
         raise HTTPException(status_code=401, detail={"message": "Invalid device token"})
@@ -73,17 +74,32 @@ async def collect_measurement(
     recorded_at = payload.recorded_at or now
 
     measurement_id = await next_sequence(db, "health_measurements")
+
     doc = {
         "id": measurement_id,
         "user_id": int(device["user_id"]),
         "device_id": int(device["id"]),
+        "fourier": payload.fourier,
+        "fft_size": len(payload.fourier),
         "heart_rate": float(payload.heart_rate),
+        "fs": payload.fs or 50,
         "recorded_at": recorded_at,
+        "type": "PPG_FFT"
     }
+
     await db.health_measurements.insert_one(doc)
 
-    await db.devices.update_one({"id": int(device["id"])}, {"$set": {"last_seen": now}})
-    return Response(message="Collect measurement successfully", data=HealthMeasurementPublic(**doc))
+    await db.devices.update_one(
+        {"id": int(device["id"])},
+        {"$set": {"last_seen": now}}
+    )
+
+    return Response(
+        message="Collect FFT spectrum successfully",
+        data=HealthMeasurementPublic(**doc)
+    )
+
+
 
 
 @router.get(
