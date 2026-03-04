@@ -5,6 +5,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 
+from app.calculate.hr_from_fft import compute_hr_from_fft
 from app.database.counters import next_sequence
 from app.database.mongodb import get_db
 from app.models.common import ErrorResponse, PaginatedResponse, Response
@@ -70,10 +71,17 @@ async def collect_measurement(
     if not device.get("is_active", True):
         raise HTTPException(status_code=403, detail={"message": "Device is inactive"})
 
+    if not payload.fourier:
+        raise HTTPException(status_code=400, detail={"message": "FFT data is empty"})
+
     now = datetime.now(timezone.utc)
     recorded_at = payload.recorded_at or now
 
     measurement_id = await next_sequence(db, "health_measurements")
+
+    fs = payload.fs if payload.fs is not None else 50
+
+    heart_rate = compute_hr_from_fft(payload.fourier, fs)
 
     doc = {
         "id": measurement_id,
@@ -81,8 +89,8 @@ async def collect_measurement(
         "device_id": int(device["id"]),
         "fourier": payload.fourier,
         "fft_size": len(payload.fourier),
-        "heart_rate": float(payload.heart_rate),
-        "fs": payload.fs or 50,
+        "heart_rate": heart_rate,
+        "fs": fs,
         "recorded_at": recorded_at,
         "type": "PPG_FFT"
     }
@@ -98,8 +106,6 @@ async def collect_measurement(
         message="Collect FFT spectrum successfully",
         data=HealthMeasurementPublic(**doc)
     )
-
-
 
 
 @router.get(

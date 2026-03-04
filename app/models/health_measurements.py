@@ -9,6 +9,7 @@ class FFTMeasurementCreate(BaseModel):
     recorded_at: Optional[datetime] = None
     fs: Optional[int] = 50
 
+
 class HealthMeasurementPublic(BaseModel):
     id: int
     user_id: int
