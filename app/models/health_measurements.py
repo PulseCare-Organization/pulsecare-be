@@ -9,11 +9,6 @@ class FFTMeasurementCreate(BaseModel):
     recorded_at: Optional[datetime] = None
     fs: Optional[int] = 50
 
-
-from typing import List, Optional
-from datetime import datetime
-from pydantic import BaseModel
-
 class HealthMeasurementPublic(BaseModel):
     id: int
     user_id: int
