@@ -1,19 +1,17 @@
 from __future__ import annotations
 
 import asyncio
-import math
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, Header, HTTPException, Query, status
 from starlette.websockets import WebSocketDisconnect, WebSocket
 
 from app.calculate.hr_from_fft import compute_hr_from_fft
 from app.database.counters import next_sequence
 from app.database.mongodb import get_db
-from app.models.common import ErrorResponse, PaginatedResponse, Response
+from app.models.common import ErrorResponse, Response
 from app.models.health_measurements import FFTMeasurementCreate, HealthMeasurementPublic
-from app.services.security import get_current_user_id
 
 router = APIRouter(
     responses={
@@ -115,8 +113,8 @@ async def collect_measurement(
 async def websocket_fourier(
     websocket: WebSocket,
     device_id: Optional[int] = Query(None),
-    chunk_size: int = Query(2),
-    interval: float = Query(1.0)
+    chunk_size: int = Query(2,ge=1),
+    interval: float = Query(1.0, ge = 0.0)
 ):
     await websocket.accept()
 
@@ -125,7 +123,6 @@ async def websocket_fourier(
 
     try:
         while True:
-
             q = {}
             if device_id:
                 q["device_id"] = device_id
@@ -158,7 +155,6 @@ async def websocket_fourier(
 
             fs = m.get("fs")
 
-            # chia FFT thành các chunk nhỏ
             for start in range(0, fft_size, chunk_size):
 
                 end = min(start + chunk_size, fft_size)
