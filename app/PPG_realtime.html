@@ -1,124 +1,124 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <title>PPG FFT Spectrum</title>
+<meta charset="UTF-8">
+<title>PPG FFT Streaming</title>
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-  <style>
-    body {
-      background: #0b0b0b;
-      color: #00ff99;
-      font-family: Arial, sans-serif;
-      margin: 20px;
-    }
+<style>
+body{
+  background:#0b0b0b;
+  color:#00ff99;
+  font-family:Arial;
+  margin:20px;
+}
 
-    canvas {
-      background: #000;
-      width: 100%;
-      max-width: 1000px;
-      height: 420px;
-    }
-  </style>
+canvas{
+  background:#000;
+  width:100%;
+  max-width:1000px;
+  height:420px;
+}
+</style>
 </head>
+
 <body>
 
-<h2>📊 PPG FFT Spectrum (Device 1)</h2>
+<h2>📊 PPG FFT Streaming Spectrum (WebSocket)</h2>
 <canvas id="fftChart"></canvas>
 
 <script>
-/* ================= CONFIG ================= */
-const DEVICE_ID = 1;
-const USER_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1IiwiaWF0IjoxNzcyNjM2NDM5LCJleHAiOjE3NzI2OTY5MTl9.DnKbM-S3lBDXGkoaOmOmdHvTtrRLxaB7T4Lu0KqqB8M";
 
-const API_URL =
-  `http://10.89.15.25:8000/api/v1/health-measurements`
-  + `?device_id=${DEVICE_ID}&page=1&page_size=1`;
+const DEVICE_ID = 1
+const MAX_POINTS = 200
 
-const FETCH_INTERVAL = 1000;
+let freqStep = null
+let currentFreqIndex = 0
 
-/* ================= CHART ================= */
-const ctx = document.getElementById("fftChart");
+const ctx = document.getElementById("fftChart")
 
-const chart = new Chart(ctx, {
-  type: "line",
-  data: {
-    labels: [],
-    datasets: [{
-      label: "FFT Magnitude",
-      data: [],
-      borderColor: "#00ff99",
-      borderWidth: 2,
-      tension: 0.1,
-      pointRadius: 0
+const chart = new Chart(ctx,{
+  type:"line",
+  data:{
+    labels:[],
+    datasets:[{
+      label:"FFT Magnitude",
+      data:[],
+      borderColor:"#00ff99",
+      borderWidth:2,
+      tension:0.1,
+      pointRadius:0
     }]
   },
-  options: {
-    animation: false,
-    responsive: true,
-    scales: {
-      x: {
-        title: {
-          display: true,
-          text: "Frequency (Hz)",
-          color: "#00ff99"
+  options:{
+    animation:false,
+    responsive:true,
+    scales:{
+      x:{
+        title:{
+          display:true,
+          text:"Frequency (Hz)",
+          color:"#00ff99"
         },
-        ticks: { color: "#00ff99" },
-        grid: { color: "#033" }
+        ticks:{color:"#00ff99"},
+        grid:{color:"#033"}
       },
-      y: {
-        title: {
-          display: true,
-          text: "Magnitude",
-          color: "#00ff99"
+      y:{
+        title:{
+          display:true,
+          text:"Magnitude",
+          color:"#00ff99"
         },
-        ticks: { color: "#00ff99" },
-        grid: { color: "#033" }
+        ticks:{color:"#00ff99"},
+        grid:{color:"#033"}
       }
     }
   }
-});
+})
 
-/* ================= STATE ================= */
-let lastId = 0;
+const ws = new WebSocket(
+  `ws://10.89.15.25:8000/api/v1/health-measurements/ws/fourier?device_id=${DEVICE_ID}`
+)
 
-/* ================= FETCH ================= */
-async function fetchFFT() {
-  try {
-    const res = await fetch(API_URL, {
-      headers: { Authorization: `Bearer ${USER_TOKEN}` }
-    });
-
-    if (!res.ok) return;
-
-    const json = await res.json();
-    const m = json.data?.[0];
-    if (!m || m.id === lastId) return;
-    if (!m.fourier || !m.fft_size || !m.fs) return;
-
-    lastId = m.id;
-
-    /* Build frequency axis */
-    const freq = [];
-    const step = m.fs / m.fft_size;
-
-    for (let i = 0; i < m.fourier.length; i++) {
-      freq.push((i * step).toFixed(2));
-    }
-
-    chart.data.labels = freq;
-    chart.data.datasets[0].data = m.fourier;
-
-    chart.update("none");
-
-  } catch (e) {
-    console.error(e);
-  }
+ws.onopen = ()=>{
+  console.log("WebSocket connected")
 }
 
-fetchFFT();
-setInterval(fetchFFT, FETCH_INTERVAL);
+ws.onmessage = (event)=>{
+
+  const m = JSON.parse(event.data)
+
+  const fft = m.fourier
+
+  if(freqStep === null){
+    freqStep = m.fs / m.fft_size
+  }
+
+  for(let i=0;i<fft.length;i++){
+
+    const freq = (currentFreqIndex * freqStep).toFixed(2)
+
+    chart.data.labels.push(freq)
+    chart.data.datasets[0].data.push(fft[i])
+
+    currentFreqIndex++
+
+    if(chart.data.labels.length > MAX_POINTS){
+      chart.data.labels.shift()
+      chart.data.datasets[0].data.shift()
+    }
+
+  }
+
+  chart.update()
+
+}
+
+ws.onclose = ()=>{
+  console.log("WebSocket closed")
+}
+
 </script>
 
 </body>

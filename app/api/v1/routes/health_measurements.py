@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import asyncio
+import math
 from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from starlette.websockets import WebSocketDisconnect, WebSocket
 
 from app.calculate.hr_from_fft import compute_hr_from_fft
 from app.database.counters import next_sequence
@@ -108,48 +111,70 @@ async def collect_measurement(
     )
 
 
-@router.get(
-    "",
-    response_model=PaginatedResponse[HealthMeasurementPublic],
-    summary="Lấy lịch sử nhịp tim của người dùng hiện tại",
-)
-async def list_measurements(
-    user_id: int = Depends(get_current_user_id),
-    device_id: Optional[int] = Query(default=None),
-    start: Optional[datetime] = Query(default=None),
-    end: Optional[datetime] = Query(default=None),
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=100, ge=1, le=1000),
-) -> PaginatedResponse[HealthMeasurementPublic]:
+@router.websocket("/ws/fourier")
+async def websocket_fourier(
+    websocket: WebSocket,
+    device_id: Optional[int] = Query(None),
+    chunk_size: int = Query(2),
+    interval: float = Query(1.0)
+):
+    await websocket.accept()
+
     db = get_db()
-    q: dict = {"user_id": user_id}
-    if device_id is not None:
-        q["device_id"] = device_id
-    if start or end:
-        q["recorded_at"] = {}
-        if start:
-            q["recorded_at"]["$gte"] = start
-        if end:
-            q["recorded_at"]["$lte"] = end
+    last_recorded_at = None
 
-    if page < 1:
-        page = 1
-    if page_size < 1:
-        page_size = 100
-    skip = (page - 1) * page_size
+    try:
+        while True:
 
-    total = await db.health_measurements.count_documents(q)
+            q = {}
+            if device_id:
+                q["device_id"] = device_id
 
-    cursor = db.health_measurements.find(q).sort("recorded_at", -1).skip(skip).limit(page_size)
-    res: list[HealthMeasurementPublic] = []
-    async for m in cursor:
-        m.pop("_id", None)
-        res.append(HealthMeasurementPublic(**m))
-    return PaginatedResponse(
-        message="Get measurements successfully",
-        data=res,
-        total=total,
-        page=page,
-        page_size=page_size,
-    )
+            if last_recorded_at:
+                q["recorded_at"] = {"$gt": last_recorded_at}
 
+            cursor = (
+                db.health_measurements
+                .find(q)
+                .sort("recorded_at", -1)
+                .limit(1)
+            )
+
+            m = None
+            async for doc in cursor:
+                m = doc
+
+            if not m:
+                await asyncio.sleep(1)
+                continue
+
+            last_recorded_at = m["recorded_at"]
+
+            fourier = m.get("fourier") or []
+            fft_size = len(fourier)
+
+            if fft_size == 0:
+                continue
+
+            fs = m.get("fs")
+
+            # chia FFT thành các chunk nhỏ
+            for start in range(0, fft_size, chunk_size):
+
+                end = min(start + chunk_size, fft_size)
+                slice_fft = fourier[start:end]
+
+                data = {
+                    "fs": fs,
+                    "fft_size": fft_size,
+                    "start_index": start,
+                    "fourier": slice_fft
+                }
+
+                await websocket.send_json(data)
+
+
+                await asyncio.sleep(interval)
+
+    except WebSocketDisconnect:
+        print("Client disconnected")
