@@ -81,6 +81,8 @@ Truy cập Swagger UI tại: http://localhost:8000/docs
 
 - **GET** `/api/v1/heart-rate/history/{user_id}`: Lấy lịch sử nhịp tim.
 - **WS** `/api/v1/ws/heart-rate/{user_id}`: Kết nối WebSocket để nhận dữ liệu nhịp tim "live".
+- **WS** `/api/v1/health-measurements/ws/fourie`: Kết nối WebSocket để nhận dữ liệu FFT (Fourier spectrum) theo dạng streaming từ thiết bị 
+  - Note: Có thể xem qua file PPG_realtime.html để xem cách thêm api vào mobile app
 - **POST** `/api/v1/chatbot/ask`: Gửi câu hỏi cho AI về tình trạng sức khỏe.
   - Body:
     ```json
