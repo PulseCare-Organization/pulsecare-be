@@ -1,27 +1,20 @@
 import numpy as np
 
-def compute_hr_from_fft(fourier: list[float], fs: int) -> float | None:
-    if not fourier or len(fourier) < 4:
-        return None
+def compute_hr_from_fft(fourier, fs, fft_size):
 
-    N = len(fourier)
-    magnitudes = np.array(fourier)
+    mags = np.array(fourier)
 
-    freqs = np.fft.fftfreq(N, d=1/fs)
+    freqs = np.arange(len(mags)) * fs / fft_size
 
-    mask = freqs > 0
-    freqs = freqs[mask]
-    magnitudes = magnitudes[mask]
+    mask = (freqs >= 0.8) & (freqs <= 2.5)
 
-    hr_mask = (freqs >= 0.7) & (freqs <= 3.5)
-
-    freqs_hr = freqs[hr_mask]
-    magnitudes_hr = magnitudes[hr_mask]
+    freqs_hr = freqs[mask]
+    mags_hr = mags[mask]
 
     if len(freqs_hr) == 0:
         return None
 
-    peak_idx = np.argmax(magnitudes_hr)
+    peak_idx = np.argmax(mags_hr)
     f_peak = freqs_hr[peak_idx]
 
-    return round(float(f_peak * 60), 2)
+    return round(f_peak * 60, 2)

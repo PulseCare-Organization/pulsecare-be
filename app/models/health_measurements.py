@@ -7,6 +7,7 @@ from typing import List, Optional
 class FFTMeasurementCreate(BaseModel):
     fourier: List[float]
     recorded_at: Optional[datetime] = None
+    fft_size: int
     fs: Optional[int] = 50
 
 

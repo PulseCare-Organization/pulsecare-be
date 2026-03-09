@@ -81,15 +81,20 @@ async def collect_measurement(
     measurement_id = await next_sequence(db, "health_measurements")
 
     fs = payload.fs if payload.fs is not None else 50
+    fft_size = payload.fft_size
 
-    heart_rate = compute_hr_from_fft(payload.fourier, fs)
+    heart_rate = compute_hr_from_fft(
+        payload.fourier,
+        fs,
+        fft_size
+    )
 
     doc = {
         "id": measurement_id,
         "user_id": int(device["user_id"]),
         "device_id": int(device["id"]),
         "fourier": payload.fourier,
-        "fft_size": len(payload.fourier),
+        "fft_size": fft_size,
         "heart_rate": heart_rate,
         "fs": fs,
         "recorded_at": recorded_at,
