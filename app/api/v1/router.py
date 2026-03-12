@@ -10,3 +10,4 @@ api_router.include_router(devices.router, prefix="/devices", tags=["devices"])
 api_router.include_router(health_measurements.router, prefix="/health-measurements", tags=["health_measurements"])
 api_router.include_router(chat.router, prefix="/chat", tags=["chat"])
 
+
