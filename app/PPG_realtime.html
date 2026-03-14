@@ -30,7 +30,7 @@ canvas{
 
 <script>
 
-const DEVICE_ID = 2
+const DEVICE_ID = 1
 const MAX_POINTS = 200
 
 let freqStep = null
@@ -78,7 +78,7 @@ const chart = new Chart(ctx,{
 })
 
 const ws = new WebSocket(
-  `ws://10.89.15.25:8000/api/v1/health-measurements/ws/fourier?device_id=${DEVICE_ID}`
+  `ws://10.241.1.122:8000/api/v1/health-measurements/ws/fourier?device_id=${DEVICE_ID}`
 )
 
 ws.onopen = ()=>{
