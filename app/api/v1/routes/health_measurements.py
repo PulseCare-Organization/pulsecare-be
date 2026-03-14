@@ -163,8 +163,8 @@ async def list_measurements(
 async def websocket_fourier(
     websocket: WebSocket,
     device_id: Optional[int] = Query(None),
-    chunk_size: int = Query(2,ge=1),
-    interval: float = Query(1.0, ge = 0.0)
+    chunk_size: int = Query(1,ge=1),
+    interval: float = Query(1.5, ge = 0.0)
 ):
     await websocket.accept()
 
