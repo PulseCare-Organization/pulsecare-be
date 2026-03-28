@@ -21,6 +21,31 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+_MISSING_METADATA_ANSWER = "(không có câu trả lời sẵn trong metadata)"
+
+
+def _metadata_answer_for_prompt(raw: Any) -> str:
+    if raw is None:
+        return _MISSING_METADATA_ANSWER
+    s = str(raw).strip()
+    return s if s else _MISSING_METADATA_ANSWER
+
+
+def _clip_for_groq(text: str, max_len: int | None = None) -> str:
+    cap = max_len if max_len is not None else settings.rag_prompt_max_chars_per_field
+    if cap <= 0:
+        return text
+    text = text.strip()
+    if len(text) <= cap:
+        return text
+    return text[: cap - 1] + "…"
+
+
+def chat_history_message_fetch_limit() -> int:
+    if settings.rag_chat_history_message_limit > 0:
+        return settings.rag_chat_history_message_limit
+    return max(8, 2 * settings.rag_history_turns + 4)
+
 for _log_name in (
     "transformers",
     "transformers.modeling_utils",
@@ -128,7 +153,11 @@ def _groq_complete(
 def rewrite_query(user_query: str, history: list[dict[str, str]]) -> str:
     if not history:
         return user_query
-    history_text = "\n".join([f"User: {h['q']}\nAI: {h['a']}" for h in history[-settings.rag_history_turns :]])
+    cap = settings.rag_prompt_max_chars_per_field
+    lines = []
+    for h in history[-settings.rag_history_turns :]:
+        lines.append(f"User: {_clip_for_groq(h['q'], cap)}\nAI: {_clip_for_groq(h['a'], cap)}")
+    history_text = "\n".join(lines)
     system = (
         "Bạn viết lại câu hỏi người dùng thành một câu truy vấn độc lập, đầy đủ để tìm kiếm "
         "trong cơ sở dữ liệu y khoa. Chỉ trả về câu hỏi đã viết lại, không giải thích."
@@ -167,7 +196,7 @@ def run_medical_rag(user_input: str, history: list[dict[str, str]]) -> str:
             [
                 {
                     "text": results[i][0].page_content,
-                    "ans": results[i][0].metadata.get("answer"),
+                    "ans": _metadata_answer_for_prompt(results[i][0].metadata.get("answer")),
                     "score": float(rerank_scores[i]),
                 }
                 for i in range(len(results))
@@ -175,13 +204,18 @@ def run_medical_rag(user_input: str, history: list[dict[str, str]]) -> str:
             key=lambda x: x["score"],
             reverse=True,
         )[: settings.rag_top_n]
+        cap = settings.rag_prompt_max_chars_per_field
         context_str = "\n".join(
-            [f"- Hỏi: {d['text']}\n  Đáp: {d['ans']}" for d in scored_docs]
+            [
+                f"- Hỏi: {_clip_for_groq(d['text'], cap)}\n  Đáp: {_clip_for_groq(d['ans'], cap)}"
+                for d in scored_docs
+            ]
         )
 
+    cap = settings.rag_prompt_max_chars_per_field
     history_str = "\n".join(
         [
-            f"Người dùng: {h['q']}\nBác sĩ: {h['a']}"
+            f"Người dùng: {_clip_for_groq(h['q'], cap)}\nBác sĩ: {_clip_for_groq(h['a'], cap)}"
             for h in history[-settings.rag_history_turns :]
         ]
     )

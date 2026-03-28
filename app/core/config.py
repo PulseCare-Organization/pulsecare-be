@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     rag_similarity_k: int = 10
     rag_top_n: int = 3
     rag_history_turns: int = 3
+    # Số tin nhắn gần nhất cần tải để dựng history (0 = auto: max(8, 2*rag_history_turns+4))
+    rag_chat_history_message_limit: int = 0
+    # Cắt độ dài mỗi trường đưa vào prompt Groq (0 = tắt); giúp giữ TPM ~12k
+    rag_prompt_max_chars_per_field: int = 512
 
 
 settings = Settings()

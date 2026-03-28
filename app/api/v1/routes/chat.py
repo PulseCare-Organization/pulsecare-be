@@ -18,7 +18,11 @@ from app.models.chat import (
     ChatSessionPublic,
 )
 from app.models.common import ErrorResponse, PaginatedResponse, Response
-from app.services.medical_rag import pairs_from_db_messages, run_medical_rag
+from app.services.medical_rag import (
+    chat_history_message_fetch_limit,
+    pairs_from_db_messages,
+    run_medical_rag,
+)
 from app.services.security import get_current_user_id
 
 logger = logging.getLogger(__name__)
@@ -167,11 +171,15 @@ async def add_message_with_ai(
     if not session:
         raise HTTPException(status_code=404, detail={"message": "Session not found"})
 
-    cursor = db.chat_messages.find({"session_id": session_id}).sort("created_at", 1)
-    prior: list[dict] = []
+    fetch_n = chat_history_message_fetch_limit()
+    cursor = (
+        db.chat_messages.find({"session_id": session_id}).sort("created_at", -1).limit(fetch_n)
+    )
+    prior_newest_first: list[dict] = []
     async for m in cursor:
         m.pop("_id", None)
-        prior.append(m)
+        prior_newest_first.append(m)
+    prior = list(reversed(prior_newest_first))
 
     history_pairs = pairs_from_db_messages(prior)
 
