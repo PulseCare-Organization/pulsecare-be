@@ -1,19 +1,31 @@
 from __future__ import annotations
 
+import asyncio
+import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from app.core.config import settings
 from app.database.counters import next_sequence
 from app.database.mongodb import get_db
 from app.models.chat import (
+    ChatAICompletePublic,
+    ChatAIRequest,
     ChatMessageCreate,
     ChatMessagePublic,
     ChatSessionCreate,
     ChatSessionPublic,
 )
 from app.models.common import ErrorResponse, PaginatedResponse, Response
+from app.services.medical_rag import (
+    chat_history_message_fetch_limit,
+    pairs_from_db_messages,
+    run_medical_rag,
+)
 from app.services.security import get_current_user_id
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     responses={
@@ -123,6 +135,100 @@ async def add_message(
     }
     await db.chat_messages.insert_one(doc)
     return Response(message="Add message successfully", data=ChatMessagePublic(**doc))
+
+
+@router.post(
+    "/sessions/{session_id}/messages/ai",
+    response_model=Response[ChatAICompletePublic],
+    status_code=status.HTTP_201_CREATED,
+    summary="Gửi tin nhắn người dùng, truy xuất RAG và trả lời bằng Groq",
+    responses={
+        404: {
+            "model": ErrorResponse,
+            "description": "Not Found",
+            "content": {"application/json": {"example": {"message": "Session not found"}}},
+        },
+        503: {
+            "model": ErrorResponse,
+            "description": "Service Unavailable — thiếu GROQ_API_KEY hoặc RAG chưa sẵn sàng",
+            "content": {"application/json": {"example": {"message": "AI chat unavailable"}}},
+        },
+    },
+)
+async def add_message_with_ai(
+    session_id: int,
+    payload: ChatAIRequest,
+    user_id: int = Depends(get_current_user_id),
+) -> Response[ChatAICompletePublic]:
+    if not settings.groq_api_key.strip():
+        raise HTTPException(
+            status_code=503,
+            detail={"message": "Chưa cấu hình GROQ_API_KEY — không thể sinh câu trả lời."},
+        )
+
+    db = get_db()
+    session = await db.chat_sessions.find_one({"id": session_id, "user_id": user_id})
+    if not session:
+        raise HTTPException(status_code=404, detail={"message": "Session not found"})
+
+    fetch_n = chat_history_message_fetch_limit()
+    cursor = (
+        db.chat_messages.find({"session_id": session_id}).sort("created_at", -1).limit(fetch_n)
+    )
+    prior_newest_first: list[dict] = []
+    async for m in cursor:
+        m.pop("_id", None)
+        prior_newest_first.append(m)
+    prior = list(reversed(prior_newest_first))
+
+    history_pairs = pairs_from_db_messages(prior)
+
+    user_msg_id = await next_sequence(db, "chat_messages")
+    user_doc = {
+        "id": user_msg_id,
+        "session_id": session_id,
+        "role": "user",
+        "content": payload.content,
+        "metadata": None,
+        "created_at": datetime.now(timezone.utc),
+    }
+    await db.chat_messages.insert_one(user_doc)
+
+    try:
+        reply_text = await asyncio.to_thread(
+            run_medical_rag,
+            payload.content,
+            history_pairs,
+        )
+    except ValueError as e:
+        await db.chat_messages.delete_one({"id": user_msg_id, "session_id": session_id})
+        raise HTTPException(status_code=503, detail={"message": str(e)}) from e
+    except Exception as e:
+        logger.exception("RAG / Groq failed")
+        await db.chat_messages.delete_one({"id": user_msg_id, "session_id": session_id})
+        raise HTTPException(
+            status_code=502,
+            detail={"message": "Không tạo được câu trả lời AI. Kiểm tra MongoDB vector và cấu hình RAG."},
+        ) from e
+
+    asst_id = await next_sequence(db, "chat_messages")
+    asst_doc = {
+        "id": asst_id,
+        "session_id": session_id,
+        "role": "assistant",
+        "content": reply_text,
+        "metadata": {"source": "rag_groq"},
+        "created_at": datetime.now(timezone.utc),
+    }
+    await db.chat_messages.insert_one(asst_doc)
+
+    return Response(
+        message="AI reply created successfully",
+        data=ChatAICompletePublic(
+            user_message=ChatMessagePublic(**user_doc),
+            assistant_message=ChatMessagePublic(**asst_doc),
+        ),
+    )
 
 
 @router.get(

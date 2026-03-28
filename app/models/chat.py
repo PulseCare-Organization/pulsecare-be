@@ -30,3 +30,12 @@ class ChatMessagePublic(BaseModel):
     content: str
     metadata: Optional[dict[str, Any]] = None
     created_at: datetime
+
+
+class ChatAIRequest(BaseModel):
+    content: str = Field(min_length=1)
+
+
+class ChatAICompletePublic(BaseModel):
+    user_message: ChatMessagePublic
+    assistant_message: ChatMessagePublic
