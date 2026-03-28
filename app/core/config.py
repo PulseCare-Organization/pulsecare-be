@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     # Chat AI: Groq sinh câu trả lời (đặt GROQ_API_KEY trong .env khi sẵn sàng)
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
-    # Giới hạn độ dài câu trả lời (token); giảm nếu muốn câu ngắn hơn (vd. 256–400)
-    groq_reply_max_tokens: int = 380
+    # Giới hạn độ dài câu trả lời (token); tăng nếu cần đủ 4 khía cạnh dài
+    groq_reply_max_tokens: int = 400
 
     # RAG y khoa (MongoDB vector + embeddings; trùng notebook pulse-care.ipynb)
     rag_mongodb_url: str | None = None
@@ -29,8 +29,9 @@ class Settings(BaseSettings):
     cross_encoder_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     # auto: GPU nếu có; cpu / cuda: ép thiết bị (máy chỉ CPU → dùng cpu hoặc auto)
     rag_torch_device: Literal["auto", "cpu", "cuda"] = "cpu"
-    rag_similarity_k: int = 10
-    rag_top_n: int = 3
+    rag_similarity_k: int = 16
+    # Top sau rerank; nên >= số loại (4) để dễ có đủ Thông tin chung / Triệu chứng / Phòng ngừa / Điều trị
+    rag_top_n: int = 8
     rag_history_turns: int = 3
     # Số tin nhắn gần nhất cần tải để dựng history (0 = auto: max(8, 2*rag_history_turns+4))
     rag_chat_history_message_limit: int = 0
