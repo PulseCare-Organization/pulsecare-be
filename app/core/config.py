@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +12,26 @@ class Settings(BaseSettings):
     jwt_secret: str = "change-me"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7
+
+    # Chat AI: Groq sinh câu trả lời (đặt GROQ_API_KEY trong .env khi sẵn sàng)
+    groq_api_key: str = ""
+    groq_model: str = "llama-3.3-70b-versatile"
+    # Giới hạn độ dài câu trả lời (token); giảm nếu muốn câu ngắn hơn (vd. 256–400)
+    groq_reply_max_tokens: int = 380
+
+    # RAG y khoa (MongoDB vector + embeddings; trùng notebook pulse-care.ipynb)
+    rag_mongodb_url: str | None = None
+    rag_mongodb_tls_allow_invalid: bool = False
+    rag_database_name: str = "pulse_care_db"
+    rag_collection_name: str = "medical_knowledge"
+    rag_vector_index_name: str = "vector_index"
+    embedding_model_name: str = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+    cross_encoder_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    # auto: GPU nếu có; cpu / cuda: ép thiết bị (máy chỉ CPU → dùng cpu hoặc auto)
+    rag_torch_device: Literal["auto", "cpu", "cuda"] = "cpu"
+    rag_similarity_k: int = 10
+    rag_top_n: int = 3
+    rag_history_turns: int = 3
 
 
 settings = Settings()

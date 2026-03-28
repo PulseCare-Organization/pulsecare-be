@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import asyncio
+
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.database.indexes import ensure_indexes
 from app.database.mongodb import get_db, ping
+from app.services.medical_rag import load_groq_client, load_rag_models
 
 app = FastAPI(
     title="PulseCare Backend",
@@ -30,6 +33,8 @@ app.include_router(api_router)
 async def on_startup() -> None:
     await ping()
     await ensure_indexes(get_db())
+    await asyncio.to_thread(load_rag_models)
+    load_groq_client()
 
 
 @app.get("/healthz")
