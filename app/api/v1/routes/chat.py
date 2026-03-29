@@ -100,43 +100,6 @@ async def list_sessions(
         page_size=page_size,
     )
 
-
-@router.post(
-    "/sessions/{session_id}/messages",
-    response_model=Response[ChatMessagePublic],
-    status_code=status.HTTP_201_CREATED,
-    summary="Thêm tin nhắn mới vào session",
-    responses={
-        404: {
-            "model": ErrorResponse,
-            "description": "Not Found",
-            "content": {"application/json": {"example": {"message": "Session not found"}}},
-        }
-    },
-)
-async def add_message(
-    session_id: int,
-    payload: ChatMessageCreate,
-    user_id: int = Depends(get_current_user_id),
-) -> Response[ChatMessagePublic]:
-    db = get_db()
-    session = await db.chat_sessions.find_one({"id": session_id, "user_id": user_id})
-    if not session:
-        raise HTTPException(status_code=404, detail={"message": "Session not found"})
-
-    msg_id = await next_sequence(db, "chat_messages")
-    doc = {
-        "id": msg_id,
-        "session_id": session_id,
-        "role": payload.role,
-        "content": payload.content,
-        "metadata": payload.metadata,
-        "created_at": datetime.now(timezone.utc),
-    }
-    await db.chat_messages.insert_one(doc)
-    return Response(message="Add message successfully", data=ChatMessagePublic(**doc))
-
-
 @router.post(
     "/sessions/{session_id}/messages/ai",
     response_model=Response[ChatAICompletePublic],

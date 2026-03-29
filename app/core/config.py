@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     # Chat AI: Groq sinh câu trả lời (đặt GROQ_API_KEY trong .env khi sẵn sàng)
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "meta-llama/llama-prompt-guard-2-86m"
     # Giới hạn độ dài câu trả lời (token); tăng nếu cần đủ 4 khía cạnh dài
     groq_reply_max_tokens: int = 400
 
@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     rag_similarity_k: int = 16
     # Top sau rerank; nên >= số loại (4) để dễ có đủ Thông tin chung / Triệu chứng / Phòng ngừa / Điều trị
     rag_top_n: int = 8
-    rag_history_turns: int = 3
+    rag_history_turns: int = 3 
     # Số tin nhắn gần nhất cần tải để dựng history (0 = auto: max(8, 2*rag_history_turns+4))
     rag_chat_history_message_limit: int = 0
     # Cắt độ dài mỗi trường đưa vào prompt Groq (0 = tắt); giúp giữ TPM ~12k
