@@ -39,8 +39,12 @@ async def on_startup() -> None:
 
 @app.get("/healthz")
 async def healthz() -> dict:
-    await ping()
     return {"ok": True}
+
+
+@app.get("/readyz")
+async def readyz() -> dict:
+    return {"ok": await ping()}
 
 app.add_middleware(
     CORSMiddleware,

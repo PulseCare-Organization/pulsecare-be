@@ -14,7 +14,11 @@ def get_client() -> AsyncIOMotorClient:
     if _client is None:
         _client = AsyncIOMotorClient(
             settings.mongodb_url,
-            tlsCAFile=certifi.where()
+            tlsCAFile=certifi.where(),
+            maxPoolSize=20,
+            minPoolSize=1,
+            maxIdleTimeMS=60000,
+            heartbeatFrequencyMS=30000,
         )
     return _client
 

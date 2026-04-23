@@ -164,7 +164,8 @@ async def websocket_fourier(
     websocket: WebSocket,
     device_id: Optional[int] = Query(None),
     chunk_size: int = Query(1,ge=1),
-    interval: float = Query(1.5, ge = 0.0)
+    interval: float = Query(1.5, ge = 0.0),
+    poll_interval: float = Query(3.0, ge=0.5),
 ):
     await websocket.accept()
 
@@ -192,7 +193,7 @@ async def websocket_fourier(
                 m = doc
 
             if not m:
-                await asyncio.sleep(1)
+                await asyncio.sleep(poll_interval)
                 continue
 
             last_recorded_at = m["recorded_at"]
@@ -201,6 +202,7 @@ async def websocket_fourier(
             fft_size = len(fourier)
 
             if fft_size == 0:
+                await asyncio.sleep(poll_interval)
                 continue
 
             fs = m.get("fs")

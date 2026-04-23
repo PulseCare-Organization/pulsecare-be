@@ -164,12 +164,27 @@ def _get_sync_mongo_client() -> MongoClient:
     global _sync_mongo_client
     if _sync_mongo_client is None:
         url = _effective_rag_mongodb_url()
+        common_client_options = {
+            "maxPoolSize": 10,
+            "minPoolSize": 1,
+            "maxIdleTimeMS": 60000,
+            "heartbeatFrequencyMS": 30000,
+        }
         if settings.rag_mongodb_tls_allow_invalid:
-            _sync_mongo_client = MongoClient(url, tls=True, tlsAllowInvalidCertificates=True)
+            _sync_mongo_client = MongoClient(
+                url,
+                tls=True,
+                tlsAllowInvalidCertificates=True,
+                **common_client_options,
+            )
         else:
             import certifi
 
-            _sync_mongo_client = MongoClient(url, tlsCAFile=certifi.where())
+            _sync_mongo_client = MongoClient(
+                url,
+                tlsCAFile=certifi.where(),
+                **common_client_options,
+            )
     return _sync_mongo_client
 
 
