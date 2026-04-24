@@ -9,6 +9,19 @@ class Settings(BaseSettings):
     mongodb_url: str = "mongodb://localhost:27017"
     database_name: str = "pulsecare"
 
+    # Mongo client tuning (giảm network heartbeat / tránh tạo quá nhiều connection)
+    mongo_app_name: str = "pulsecare-be"
+    mongo_max_pool_size: int = 20
+    mongo_min_pool_size: int = 1
+    mongo_max_idle_time_ms: int = 60_000
+    # Tăng heartbeat để giảm traffic nền (Atlas/replica set); đổi qua env nếu cần failover detect nhanh hơn
+    mongo_heartbeat_frequency_ms: int = 120_000
+    mongo_connect_timeout_ms: int = 10_000
+    mongo_server_selection_timeout_ms: int = 10_000
+
+    # Healthcheck tuning
+    readyz_cache_seconds: int = 10
+
     jwt_secret: str = "change-me"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7

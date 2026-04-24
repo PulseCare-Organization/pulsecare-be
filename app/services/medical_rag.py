@@ -156,6 +156,16 @@ _groq_client: Groq | None = None
 _rag_loaded: bool = False
 
 
+def _needs_tls(url: str) -> bool:
+    u = (url or "").lower()
+    return (
+        u.startswith("mongodb+srv://")
+        or "mongodb.net" in u
+        or "tls=true" in u
+        or "ssl=true" in u
+    )
+
+
 def _effective_rag_mongodb_url() -> str:
     return settings.rag_mongodb_url or settings.mongodb_url
 
@@ -165,10 +175,13 @@ def _get_sync_mongo_client() -> MongoClient:
     if _sync_mongo_client is None:
         url = _effective_rag_mongodb_url()
         common_client_options = {
-            "maxPoolSize": 10,
-            "minPoolSize": 1,
-            "maxIdleTimeMS": 60000,
-            "heartbeatFrequencyMS": 30000,
+            "appname": settings.mongo_app_name,
+            "maxPoolSize": min(10, settings.mongo_max_pool_size),
+            "minPoolSize": settings.mongo_min_pool_size,
+            "maxIdleTimeMS": settings.mongo_max_idle_time_ms,
+            "heartbeatFrequencyMS": settings.mongo_heartbeat_frequency_ms,
+            "connectTimeoutMS": settings.mongo_connect_timeout_ms,
+            "serverSelectionTimeoutMS": settings.mongo_server_selection_timeout_ms,
         }
         if settings.rag_mongodb_tls_allow_invalid:
             _sync_mongo_client = MongoClient(
@@ -178,14 +191,24 @@ def _get_sync_mongo_client() -> MongoClient:
                 **common_client_options,
             )
         else:
-            import certifi
+            if _needs_tls(url):
+                import certifi
 
-            _sync_mongo_client = MongoClient(
-                url,
-                tlsCAFile=certifi.where(),
-                **common_client_options,
-            )
+                _sync_mongo_client = MongoClient(
+                    url,
+                    tlsCAFile=certifi.where(),
+                    **common_client_options,
+                )
+            else:
+                _sync_mongo_client = MongoClient(url, **common_client_options)
     return _sync_mongo_client
+
+
+def close_rag_clients() -> None:
+    global _sync_mongo_client
+    if _sync_mongo_client is not None:
+        _sync_mongo_client.close()
+    _sync_mongo_client = None
 
 
 def load_rag_models() -> None:

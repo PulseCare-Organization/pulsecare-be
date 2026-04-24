@@ -9,17 +9,31 @@ _client: AsyncIOMotorClient | None = None
 _db: AsyncIOMotorDatabase | None = None
 
 
+def _needs_tls(url: str) -> bool:
+    u = (url or "").lower()
+    return (
+        u.startswith("mongodb+srv://")
+        or "mongodb.net" in u
+        or "tls=true" in u
+        or "ssl=true" in u
+    )
+
+
 def get_client() -> AsyncIOMotorClient:
     global _client
     if _client is None:
-        _client = AsyncIOMotorClient(
-            settings.mongodb_url,
-            tlsCAFile=certifi.where(),
-            maxPoolSize=20,
-            minPoolSize=1,
-            maxIdleTimeMS=60000,
-            heartbeatFrequencyMS=30000,
-        )
+        client_kwargs = {
+            "appname": settings.mongo_app_name,
+            "maxPoolSize": settings.mongo_max_pool_size,
+            "minPoolSize": settings.mongo_min_pool_size,
+            "maxIdleTimeMS": settings.mongo_max_idle_time_ms,
+            "heartbeatFrequencyMS": settings.mongo_heartbeat_frequency_ms,
+            "connectTimeoutMS": settings.mongo_connect_timeout_ms,
+            "serverSelectionTimeoutMS": settings.mongo_server_selection_timeout_ms,
+        }
+        if _needs_tls(settings.mongodb_url):
+            client_kwargs["tlsCAFile"] = certifi.where()
+        _client = AsyncIOMotorClient(settings.mongodb_url, **client_kwargs)
     return _client
 
 
@@ -37,3 +51,11 @@ async def ping() -> bool:
         return True
     except Exception:
         return False
+
+
+async def close() -> None:
+    global _client, _db
+    if _client is not None:
+        _client.close()
+    _client = None
+    _db = None
