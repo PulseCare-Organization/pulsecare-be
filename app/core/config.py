@@ -12,7 +12,8 @@ class Settings(BaseSettings):
     # Mongo client tuning (giảm network heartbeat / tránh tạo quá nhiều connection)
     mongo_app_name: str = "pulsecare-be"
     mongo_max_pool_size: int = 20
-    mongo_min_pool_size: int = 1
+    # Để 0 để không giữ sẵn connection nền (giảm network traffic); tăng nếu cần latency thấp hơn
+    mongo_min_pool_size: int = 0
     mongo_max_idle_time_ms: int = 60_000
     # Tăng heartbeat để giảm traffic nền (Atlas/replica set); đổi qua env nếu cần failover detect nhanh hơn
     mongo_heartbeat_frequency_ms: int = 120_000
