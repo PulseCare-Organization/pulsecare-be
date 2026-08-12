@@ -90,7 +90,8 @@ async def collect_measurement(
         fs,
         fft_size
     )
-    neurokit_heart_rate = compute_neurokit_ppg_rate(payload.ppg_samples or [], fs)
+    neurokit_samples = payload.ppg_samples_ac or payload.ppg_samples or []
+    neurokit_heart_rate = compute_neurokit_ppg_rate(neurokit_samples, fs)
     local_heart_rate = payload.heart_rate
     local_is_reliable = (
         local_heart_rate is not None
@@ -112,6 +113,7 @@ async def collect_measurement(
         "device_id": int(device["id"]),
         "fourier": payload.fourier,
         "ppg_samples": payload.ppg_samples,
+        "ppg_samples_ac": payload.ppg_samples_ac,
         "fft_size": fft_size,
         "heart_rate": heart_rate,
         "fft_heart_rate": fft_heart_rate,

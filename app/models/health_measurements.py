@@ -13,6 +13,7 @@ class FFTMeasurementCreate(BaseModel):
     quality: Optional[int] = Field(default=None, ge=0, le=100)
     valid_beat_count: Optional[int] = Field(default=None, ge=0)
     ppg_samples: Optional[List[float]] = None
+    ppg_samples_ac: Optional[List[float]] = None
     window_start_ms: Optional[int] = None
     window_end_ms: Optional[int] = None
 
@@ -32,6 +33,7 @@ class HealthMeasurementPublic(BaseModel):
 
     fourier: Optional[List[float]] = None
     ppg_samples: Optional[List[float]] = None
+    ppg_samples_ac: Optional[List[float]] = None
     fft_size: Optional[int] = None
     fs: Optional[float] = None
     window_start_ms: Optional[int] = None
