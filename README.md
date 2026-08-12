@@ -39,13 +39,51 @@
 
 ### 1. Yêu cầu hệ thống
 
-- Python 3.9+
+- Python 3.11 (khuyến nghị; tránh dùng Python 3.14 vì một số dependency như pydantic-core có thể bị lỗi build)
 - MongoDB Atlas hoặc MongoDB local
 - ESP32 đã nạp code gửi dữ liệu nhịp tim
 
 ### 2. Cài đặt thư viện
 
 ```bash
+pip install -r requirements.txt
+```
+
+### 2.1 Hướng dẫn chạy trên Ubuntu
+
+```bash
+sudo apt update
+sudo apt install -y software-properties-common
+sudo add-apt-repository -y ppa:deadsnakes/ppa
+sudo apt update
+sudo apt install -y python3.11 python3.11-venv python3.11-distutils python3-pip build-essential
+
+cd /path/to/pulsecare-be
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+Nếu chưa có MongoDB, có thể dùng Docker:
+
+```bash
+docker run -d --name pulsecare-mongo -p 27017:27017 mongo:7
+```
+
+Nếu gặp lỗi khi cài `pydantic-core` như:
+
+```bash
+error: the configured Python interpreter version (3.14) is newer than PyO3's maximum supported version (3.13)
+```
+
+thì hãy đổi sang Python 3.11/3.12 rồi tạo lại môi trường ảo:
+
+```bash
+rm -rf .venv
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
