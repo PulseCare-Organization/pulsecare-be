@@ -8,6 +8,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, status, Depends
 from starlette.websockets import WebSocketDisconnect, WebSocket
 
 from app.calculate.hr_from_fft import compute_hr_from_fft
+from app.calculate.ppg_validation import compute_neurokit_ppg_rate
 from app.database.counters import next_sequence
 from app.database.mongodb import get_db
 from app.models.common import ErrorResponse, Response, PaginatedResponse
@@ -84,10 +85,25 @@ async def collect_measurement(
     fs = payload.fs if payload.fs is not None else 50
     fft_size = payload.fft_size
 
-    heart_rate = compute_hr_from_fft(
+    fft_heart_rate = compute_hr_from_fft(
         payload.fourier,
         fs,
         fft_size
+    )
+    neurokit_heart_rate = compute_neurokit_ppg_rate(payload.ppg_samples or [], fs)
+    local_heart_rate = payload.heart_rate
+    local_is_reliable = (
+        local_heart_rate is not None
+        and payload.quality is not None
+        and payload.quality >= 60
+        and (payload.valid_beat_count or 0) >= 8
+    )
+    heart_rate = local_heart_rate if local_is_reliable else fft_heart_rate
+    heart_rate_source = "device_beat" if local_is_reliable else "fft"
+    neurokit_delta_bpm = (
+        round(abs(heart_rate - neurokit_heart_rate), 2)
+        if heart_rate is not None and neurokit_heart_rate is not None
+        else None
     )
 
     doc = {
@@ -95,9 +111,18 @@ async def collect_measurement(
         "user_id": int(device["user_id"]),
         "device_id": int(device["id"]),
         "fourier": payload.fourier,
+        "ppg_samples": payload.ppg_samples,
         "fft_size": fft_size,
         "heart_rate": heart_rate,
+        "fft_heart_rate": fft_heart_rate,
+        "neurokit_heart_rate": neurokit_heart_rate,
+        "neurokit_delta_bpm": neurokit_delta_bpm,
+        "heart_rate_source": heart_rate_source,
+        "quality": payload.quality,
+        "valid_beat_count": payload.valid_beat_count,
         "fs": fs,
+        "window_start_ms": payload.window_start_ms,
+        "window_end_ms": payload.window_end_ms,
         "recorded_at": recorded_at,
         "type": "PPG_FFT"
     }

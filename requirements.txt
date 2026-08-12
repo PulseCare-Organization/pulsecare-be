@@ -11,6 +11,7 @@ python-multipart
 certifi==2025.10.5
 dnspython==2.6.1
 numpy == 2.4.2
+neurokit2==0.2.13
 groq>=0.11.0
 langchain-core>=0.3.0
 langchain-mongodb>=0.2.0
