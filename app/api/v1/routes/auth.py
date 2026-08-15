@@ -10,11 +10,18 @@ from app.database.mongodb import get_db
 from app.models.common import ErrorResponse, Response
 from app.models.users import (
     LoginResponse,
+    RefreshTokenRequest,
     TokenResponse,
     UserCreate,
     UserPublic,
 )
-from app.services.security import create_access_token, hash_password, verify_password
+from app.services.security import (
+    create_access_token,
+    create_refresh_token,
+    get_user_id_from_refresh_token,
+    hash_password,
+    verify_password,
+)
 
 
 class LoginForm:
@@ -120,12 +127,44 @@ async def login(form_data: LoginForm = Depends()) -> LoginResponse:
             detail={"message": "Incorrect email or password"},
         )
 
-    token = create_access_token(subject=str(user["id"]))
-    t_resp = TokenResponse(access_token=token)
+    access_token = create_access_token(subject=str(user["id"]))
+    refresh_token = create_refresh_token(subject=str(user["id"]))
+    t_resp = TokenResponse(access_token=access_token, refresh_token=refresh_token)
     return LoginResponse(
         message="Login successfully",
         data=t_resp,
         access_token=t_resp.access_token,
+        refresh_token=t_resp.refresh_token,
+        token_type=t_resp.token_type,
+    )
+
+
+@router.post(
+    "/refresh",
+    response_model=LoginResponse,
+    summary="Làm mới access token bằng refresh token",
+    responses={
+        401: {
+            "model": ErrorResponse,
+            "description": "Unauthorized",
+            "content": {
+                "application/json": {
+                    "example": {"message": "Invalid refresh token"}
+                }
+            },
+        }
+    },
+)
+async def refresh(payload: RefreshTokenRequest) -> LoginResponse:
+    user_id = await get_user_id_from_refresh_token(payload.refresh_token)
+    access_token = create_access_token(subject=str(user_id))
+    refresh_token = create_refresh_token(subject=str(user_id))
+    t_resp = TokenResponse(access_token=access_token, refresh_token=refresh_token)
+    return LoginResponse(
+        message="Refresh token successfully",
+        data=t_resp,
+        access_token=t_resp.access_token,
+        refresh_token=t_resp.refresh_token,
         token_type=t_resp.token_type,
     )
 

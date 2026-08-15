@@ -41,6 +41,7 @@ class UserPublic(BaseModel):
 
 class TokenResponse(BaseModel):
     access_token: str
+    refresh_token: Optional[str] = None
     token_type: str = "bearer"
 
 
@@ -51,5 +52,10 @@ class LoginResponse(Response[TokenResponse]):
     tự động lấy được token (vì Swagger UI yêu cầu chuẩn OAuth2 cấp cao nhất).
     """
     access_token: str
+    refresh_token: Optional[str] = None
     token_type: str = "bearer"
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str = Field(min_length=1)
 

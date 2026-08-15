@@ -302,7 +302,12 @@ CÂU HỎI ĐỘC LẬP:"""
     return _groq_complete(system, user, temperature=0.2, max_tokens=220)
 
 
-def run_medical_rag(user_input: str, history: list[dict[str, str]]) -> str:
+def run_medical_rag(
+    user_input: str,
+    history: list[dict[str, str]],
+    *,
+    user_measurement_context: str | None = None,
+) -> str:
     """
     Retrieval: MongoDB vector search + cross-encoder rerank (theo notebook pulse-care).
     Generation: Groq chat completions.
@@ -356,6 +361,15 @@ def run_medical_rag(user_input: str, history: list[dict[str, str]]) -> str:
             for h in history[-settings.rag_history_turns :]
         ]
     )
+    measurement_block = ""
+    if user_measurement_context:
+        measurement_block = (
+            f"\n\n{user_measurement_context}\n\n"
+            "Khi người dùng hỏi về nhịp tim/BPM của chính họ, ưu tiên giải thích dựa trên "
+            "«DỮ LIỆU ĐO NHỊP TIM CÁ NHÂN» (nếu có) kết hợp «NGUỒN DỮ LIỆU Y KHOA». "
+            "Chỉ dùng phép đo đáng tin cậy đã liệt kê; không chẩn đoán bệnh, không kết luận lâm sàng.\n"
+        )
+
     system = (
         "Bạn là trợ lý y khoa PulseCare. Diễn đạt mượt, dễ đọc nhưng BẮT BUỘC bám sát khối «NGUỒN DỮ LIỆU Y KHOA».\n"
         "(0) Có mục «Ngữ cảnh truy xuất»/«Bổ sung từ metadata» mà nội dung liên quan tới câu hỏi (kể cả khớp một phần, "
@@ -376,7 +390,8 @@ def run_medical_rag(user_input: str, history: list[dict[str, str]]) -> str:
     if has_retrieval:
         user = (
             f"NGUỒN DỮ LIỆU Y KHOA (chỉ dùng nội dung dưới đây; không mâu thuẫn nguồn):\n"
-            f"{context_str}\n\n"
+            f"{context_str}"
+            f"{measurement_block}\n"
             f"LỊCH SỬ TRÒ CHUYỆN (chỉ ngữ cảnh):\n"
             f"{history_str}\n\n"
             f"CÂU HỎI HIỆN TẠI: {user_input}\n\n"
@@ -388,7 +403,8 @@ def run_medical_rag(user_input: str, history: list[dict[str, str]]) -> str:
         reply_temp = 0.24
     else:
         user = (
-            f"NGUỒN DỮ LIỆU Y KHOA:\n{context_str}\n\n"
+            f"NGUỒN DỮ LIỆU Y KHOA:\n{context_str}"
+            f"{measurement_block}\n"
             f"LỊCH SỬ TRÒ CHUYỆN (chỉ ngữ cảnh):\n{history_str}\n\n"
             f"CÂU HỎI HIỆN TẠI: {user_input}\n\n"
             "Không có mục truy xuất hữu ích — trả lời ngắn theo quy tắc (4)."

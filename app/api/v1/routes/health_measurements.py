@@ -114,6 +114,7 @@ async def collect_measurement(
         "fourier": payload.fourier,
         "ppg_samples": payload.ppg_samples,
         "ppg_samples_ac": payload.ppg_samples_ac,
+        "ppg_samples_ac_original": payload.ppg_samples_ac_original,
         "fft_size": fft_size,
         "heart_rate": heart_rate,
         "fft_heart_rate": fft_heart_rate,
@@ -125,6 +126,23 @@ async def collect_measurement(
         "fs": fs,
         "window_start_ms": payload.window_start_ms,
         "window_end_ms": payload.window_end_ms,
+        "edge_ai_enabled": payload.edge_ai_enabled,
+        "edge_ai_status": payload.edge_ai_status,
+        "edge_model": payload.edge_model,
+        "edge_model_version": payload.edge_model_version,
+        "edge_runtime": payload.edge_runtime,
+        "edge_quality_class": payload.edge_quality_class,
+        "edge_confidence": payload.edge_confidence,
+        "edge_inference_ms": payload.edge_inference_ms,
+        "edge_ai_error": payload.edge_ai_error,
+        "edge_recovered": payload.edge_recovered,
+        "edge_recon_rmse": payload.edge_recon_rmse,
+        "edge_recon_masked_ratio": payload.edge_recon_masked_ratio,
+        "edge_recon_ms": payload.edge_recon_ms,
+        "edge_recon_model": payload.edge_recon_model,
+        "edge_recon_model_version": payload.edge_recon_model_version,
+        "edge_recon_status": payload.edge_recon_status,
+        "edge_recon_error": payload.edge_recon_error,
         "recorded_at": recorded_at,
         "type": "PPG_FFT"
     }
@@ -240,9 +258,21 @@ async def websocket_fourier(
                 slice_fft = fourier[start:end]
 
                 data = {
+                    "device_id": m.get("device_id"),
+                    "recorded_at": m.get("recorded_at").isoformat() if m.get("recorded_at") else None,
+                    "heart_rate": m.get("heart_rate"),
+                    "heart_rate_source": m.get("heart_rate_source"),
                     "fs": fs,
                     "fft_size": fft_size,
                     "start_index": start,
+                    "edge_ai_enabled": m.get("edge_ai_enabled"),
+                    "edge_ai_status": m.get("edge_ai_status"),
+                    "edge_model": m.get("edge_model"),
+                    "edge_model_version": m.get("edge_model_version"),
+                    "edge_runtime": m.get("edge_runtime"),
+                    "edge_quality_class": m.get("edge_quality_class"),
+                    "edge_confidence": m.get("edge_confidence"),
+                    "edge_inference_ms": m.get("edge_inference_ms"),
                     "fourier": slice_fft
                 }
 

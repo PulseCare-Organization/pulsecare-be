@@ -14,8 +14,26 @@ class FFTMeasurementCreate(BaseModel):
     valid_beat_count: Optional[int] = Field(default=None, ge=0)
     ppg_samples: Optional[List[float]] = None
     ppg_samples_ac: Optional[List[float]] = None
+    ppg_samples_ac_original: Optional[List[float]] = None
     window_start_ms: Optional[int] = None
     window_end_ms: Optional[int] = None
+    edge_ai_enabled: Optional[bool] = None
+    edge_ai_status: Optional[str] = None
+    edge_model: Optional[str] = None
+    edge_model_version: Optional[str] = None
+    edge_runtime: Optional[str] = None
+    edge_quality_class: Optional[str] = None
+    edge_confidence: Optional[float] = Field(default=None, ge=0, le=1)
+    edge_inference_ms: Optional[float] = Field(default=None, ge=0)
+    edge_ai_error: Optional[str] = None
+    edge_recovered: Optional[bool] = None
+    edge_recon_rmse: Optional[float] = Field(default=None, ge=0)
+    edge_recon_masked_ratio: Optional[float] = Field(default=None, ge=0, le=1)
+    edge_recon_ms: Optional[float] = Field(default=None, ge=0)
+    edge_recon_model: Optional[str] = None
+    edge_recon_model_version: Optional[str] = None
+    edge_recon_status: Optional[str] = None
+    edge_recon_error: Optional[str] = None
 
 
 class HealthMeasurementPublic(BaseModel):
@@ -34,10 +52,28 @@ class HealthMeasurementPublic(BaseModel):
     fourier: Optional[List[float]] = None
     ppg_samples: Optional[List[float]] = None
     ppg_samples_ac: Optional[List[float]] = None
+    ppg_samples_ac_original: Optional[List[float]] = None
     fft_size: Optional[int] = None
     fs: Optional[float] = None
     window_start_ms: Optional[int] = None
     window_end_ms: Optional[int] = None
+    edge_ai_enabled: Optional[bool] = None
+    edge_ai_status: Optional[str] = None
+    edge_model: Optional[str] = None
+    edge_model_version: Optional[str] = None
+    edge_runtime: Optional[str] = None
+    edge_quality_class: Optional[str] = None
+    edge_confidence: Optional[float] = None
+    edge_inference_ms: Optional[float] = None
+    edge_ai_error: Optional[str] = None
+    edge_recovered: Optional[bool] = None
+    edge_recon_rmse: Optional[float] = None
+    edge_recon_masked_ratio: Optional[float] = None
+    edge_recon_ms: Optional[float] = None
+    edge_recon_model: Optional[str] = None
+    edge_recon_model_version: Optional[str] = None
+    edge_recon_status: Optional[str] = None
+    edge_recon_error: Optional[str] = None
 
     type: str
     recorded_at: datetime

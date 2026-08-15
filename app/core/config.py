@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     jwt_secret: str = "change-me"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7
+    refresh_token_expire_minutes: int = 60 * 24 * 30
 
     # Chat AI: Groq sinh câu trả lời (đặt GROQ_API_KEY trong .env khi sẵn sàng)
     groq_api_key: str = ""
@@ -51,7 +52,8 @@ class Settings(BaseSettings):
     rag_chat_history_message_limit: int = 0
     # Cắt độ dài mỗi trường đưa vào prompt Groq (0 = tắt); giúp giữ TPM ~12k
     rag_prompt_max_chars_per_field: int = 512
+    # Số phép đo nhịp tim đáng tin cậy gần nhất đưa vào prompt chatbot (0 = tắt)
+    rag_user_measurement_limit: int = 5
 
 
 settings = Settings()
-

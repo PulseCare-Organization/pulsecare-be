@@ -23,6 +23,7 @@ from app.services.medical_rag import (
     pairs_from_db_messages,
     run_medical_rag,
 )
+from app.services.user_measurement_context import build_user_measurement_context
 from app.services.security import get_current_user_id
 
 logger = logging.getLogger(__name__)
@@ -157,11 +158,18 @@ async def add_message_with_ai(
     }
     await db.chat_messages.insert_one(user_doc)
 
+    measurement_context = await build_user_measurement_context(
+        db,
+        user_id,
+        settings.rag_user_measurement_limit,
+    )
+
     try:
         reply_text = await asyncio.to_thread(
             run_medical_rag,
             payload.content,
             history_pairs,
+            user_measurement_context=measurement_context or None,
         )
     except ValueError as e:
         await db.chat_messages.delete_one({"id": user_msg_id, "session_id": session_id})
